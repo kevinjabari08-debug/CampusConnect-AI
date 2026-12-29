@@ -54,6 +54,12 @@ CampusConnect AI solves this problem through an AI-powered helpdesk that:
 - Generates embeddings locally.
 - Reduces dependency on paid external AI services.
 
+## 📸 Project Screenshots
+
+### Admin Dashboard
+
+![CampusConnect AI Admin Dashboard](screenshots/admin-dashboard.webp)
+
 ---
 
 ## 🛠️ Technologies Used
