@@ -1,10 +1,11 @@
 
-import os
 from pathlib import Path
 
 import chromadb
 import requests
 from pypdf import PdfReader
+
+from rag_engine.ollama_client import ollama_post, OLLAMA_BASE_URL
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DOCUMENT_DIRS = [
@@ -13,13 +14,12 @@ DOCUMENT_DIRS = [
 ]
 DB_DIR = BASE_DIR / "database" / "chroma_db"
 COLLECTION_NAME = "college_documents"
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-OLLAMA_EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
+OLLAMA_EMBED_MODEL = "nomic-embed-text"
 
 
 def get_embedding(text: str):
-    response = requests.post(
-        f"{OLLAMA_BASE_URL}/api/embed",
+    response = ollama_post(
+        "/api/embed",
         json={
             "model": OLLAMA_EMBED_MODEL,
             "input": text,
@@ -51,8 +51,10 @@ def split_text(text: str, chunk_size: int = 500, overlap: int = 80):
     while start < len(text):
         end = min(start + chunk_size, len(text))
         if end < len(text):
-            # Prefer splitting on a newline or space so words aren't cut in half.
-            split_at = max(text.rfind("\n", start, end), text.rfind(" ", start, end))
+            split_at = max(
+                text.rfind("\n", start, end),
+                text.rfind(" ", start, end),
+            )
             if split_at > start + chunk_size // 2:
                 end = split_at
 
@@ -68,7 +70,6 @@ def split_text(text: str, chunk_size: int = 500, overlap: int = 80):
 
 
 def list_source_documents():
-    """Return metadata for all supported source files across document directories."""
     sources = []
     seen_files = set()
 
@@ -128,15 +129,16 @@ def collect_documents():
 
 def ingest_documents():
     documents, metadatas, ids, file_names = collect_documents()
+
     if not documents:
         print("No documents found.")
         return {"chunks_stored": 0, "files": []}
 
-    # Generate all embeddings BEFORE replacing the existing ChromaDB collection
-    # so a transient Ollama failure never wipes existing indexed chunks.
     embeddings = []
+
     for index, document in enumerate(documents):
         print(f"Creating embedding {index + 1}/{len(documents)}")
+
         try:
             embeddings.append(get_embedding(document))
         except requests.exceptions.RequestException as exc:
@@ -154,6 +156,7 @@ def ingest_documents():
         pass
 
     collection = client.create_collection(COLLECTION_NAME)
+
     collection.add(
         documents=documents,
         embeddings=embeddings,
@@ -162,7 +165,11 @@ def ingest_documents():
     )
 
     print(f"Success! Stored {len(documents)} chunks.")
-    return {"chunks_stored": len(documents), "files": file_names}
+
+    return {
+        "chunks_stored": len(documents),
+        "files": file_names,
+    }
 
 
 if __name__ == "__main__":
