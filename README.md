@@ -1,55 +1,287 @@
-# CampusConnect AI — Intelligent Campus Helpdesk
 
-CampusConnect AI is a local-first campus helpdesk system combining **Retrieval-Augmented Generation (RAG)** via **Ollama + ChromaDB** with **automated support ticket routing** in **SQLite**, a **FastAPI** backend serving the student web UI directly, and a **Streamlit** admin dashboard. No paid external LLM API is required.
+# 🎓 CampusConnect AI
+### Intelligent Campus Helpdesk with RAG & Automated Ticket Management
 
-## Architecture
+CampusConnect AI is an intelligent, local-first university helpdesk platform that helps students get instant answers to campus-related questions and raise support tickets automatically.
 
-- **Backend & Student UI (`backend/main.py`, `frontend/`):** FastAPI serves the student web portal at `/` and exposes REST endpoints under `/api/*`.
-- **Local RAG Engine (`rag_engine/`):**
-  - `ingest.py` reads `.txt` and `.pdf` files from `documents/` and `data/college_documents/`, generates 768-dim embeddings using Ollama `nomic-embed-text`, and stores them in `database/chroma_db`.
-  - `search.py` retrieves the top matching chunks from ChromaDB.
-  - `answer.py` grounds `llama3.2:3b` strictly on the retrieved college context and returns the answer with source citations.
-- **Ticket Automation (`backend/ticket_manager.py`, `database/tickets.db`):** Automatically classifies student complaints into campus departments, generates `CC-XXXXXXXX` ticket IDs, and tracks status (`Open`, `Pending`, `In Progress`, `Resolved`) plus optional admin resolution notes.
-- **Admin Dashboard (`backend/admin_dashboard.py`):** Streamlit dashboard for searching/filtering tickets, updating status and resolution notes, viewing analytics, and uploading/re-indexing RAG knowledge base documents.
+It uses Retrieval-Augmented Generation (RAG), locally hosted AI models, and automated ticket routing to make campus support faster and easier.
 
-## Quick Start
+---
 
-1. Ensure Ollama is running with the required models:
-   ```powershell
-   ollama list
-   # If missing:
-   ollama pull nomic-embed-text
-   ollama pull llama3.2:3b
-   ```
-2. Index all college documents into ChromaDB:
-   ```powershell
-   .\.venv\Scripts\python.exe rag_engine\ingest.py
-   ```
-3. Launch both FastAPI and Streamlit:
-   ```powershell
-   .\start_app.ps1
-   ```
-   Or launch manually in two terminals:
-   ```powershell
-   .\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
-   .\.venv\Scripts\python.exe -m streamlit run backend\admin_dashboard.py
-   ```
+## 🚀 Project Overview
 
-## Key Endpoints
+Students often face difficulties getting information about college rules, examinations, attendance, fees, and technical support.
 
-- `GET /` — Student Helpdesk web interface
-- `GET /api/health` — System health (SQLite, ChromaDB, Ollama)
-- `POST /api/ai/chat` — RAG chatbot endpoint
-- `POST /api/tickets` — Create and auto-classify a support ticket
-- `GET /api/tickets` — List all support tickets
-- `GET /api/tickets/{ticket_id}` — Track a ticket by ID
-- `PUT /api/tickets/{ticket_id}/status` — Update ticket status and optional `admin_note`
-- `GET /api/rag/documents` — List knowledge base files and ChromaDB chunk count
-- `POST /api/rag/ingest` — Rebuild ChromaDB embeddings from all documents
-- `POST /api/rag/upload` — Upload a `.txt` or `.pdf` document and re-index
+CampusConnect AI solves this problem through an AI-powered helpdesk that:
 
-## Running Tests
+- Answers student questions using approved college documents.
+- Retrieves relevant information using RAG.
+- Generates answers using a locally running LLM.
+- Automatically creates support tickets.
+- Assigns tickets to the appropriate department.
+- Allows administrators to track and manage tickets.
+
+**No paid external LLM API is required.**
+
+---
+
+## ✨ Key Features
+
+### 1. AI-Powered Student Assistant
+- Ask questions in natural language.
+- Get answers based on college documents.
+- Uses Retrieval-Augmented Generation.
+- Displays supporting document sources.
+
+### 2. Automated Ticket Management
+- Students can submit complaints and requests.
+- Automatically categorizes student issues.
+- Assigns tickets to relevant departments.
+- Generates unique ticket IDs.
+- Tracks ticket status.
+
+### 3. Admin Dashboard
+- View all student support tickets.
+- Search and filter tickets.
+- Update ticket status.
+- Add resolution notes.
+- View ticket analytics.
+- Upload and re-index college documents.
+
+### 4. Local AI Processing
+- Runs AI models through Ollama.
+- Uses ChromaDB for vector storage.
+- Generates embeddings locally.
+- Reduces dependency on paid external AI services.
+
+---
+
+## 🛠️ Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| FastAPI | Backend API |
+| HTML, CSS, JavaScript | Student frontend |
+| Ollama | Local AI model execution |
+| Llama 3.2 (3B) | AI answer generation |
+| Nomic Embed Text | Text embeddings |
+| ChromaDB | Vector database |
+| SQLite | Ticket storage |
+| Streamlit | Admin dashboard |
+| Git & GitHub | Version control |
+
+---
+
+## 🏗️ System Architecture
+
+```text
+             STUDENT
+                |
+                v
+       Student Web Interface
+                |
+                v
+          FastAPI Backend
+                |
+          +-----+------+
+          |            |
+          v            v
+      AI Assistant   Ticket System
+          |            |
+          v            v
+       RAG Engine   Classification
+          |            |
+          v            v
+       ChromaDB      SQLite
+          |
+          v
+      Ollama LLM
+          |
+          v
+     AI Response
+
+                |
+                v
+         Admin Dashboard
+             Streamlit
+```
+
+---
+
+## 📂 Project Structure
+
+```text
+CampusConnect-AI/
+│
+├── backend/
+│   ├── main.py
+│   ├── rag_engine.py
+│   ├── ticket_manager.py
+│   ├── document_processor.py
+│   ├── index_documents.py
+│   └── admin_dashboard.py
+│
+├── frontend/
+│   ├── index.html
+│   ├── css/
+│   │   └── style.css
+│   └── js/
+│       └── app.js
+│
+├── rag_engine/
+│   ├── ingest.py
+│   ├── search.py
+│   └── answer.py
+│
+├── data/
+│   └── college_documents/
+│
+├── documents/
+│   └── college_faq.txt
+│
+├── tests/
+│   └── test_campusconnect.py
+│
+├── requirements.txt
+├── start_app.ps1
+├── .gitignore
+└── README.md
+```
+
+---
+
+## ⚙️ Installation & Setup
+
+### Prerequisites
+
+- Python 3.10 or above
+- Git
+- VS Code
+- Ollama
+
+### Step 1: Clone Repository
+
+```bash
+git clone https://github.com/kevinjabari08-debug/CampusConnect-AI.git
+cd CampusConnect-AI
+```
+
+### Step 2: Create Virtual Environment
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
+
+### Step 3: Install Dependencies
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### Step 4: Install Ollama Models
+
+```powershell
+ollama pull llama3.2:3b
+ollama pull nomic-embed-text
+```
+
+Make sure Ollama is running.
+
+### Step 5: Index College Documents
+
+```powershell
+python rag_engine\ingest.py
+```
+
+### Step 6: Run the Application
+
+```powershell
+.\start_app.ps1
+```
+
+Alternatively, start the backend and admin dashboard separately:
+
+**Terminal 1:**
+```powershell
+python -m uvicorn backend.main:app --reload
+```
+
+**Terminal 2:**
+```powershell
+python -m streamlit run backend\admin_dashboard.py
+```
+
+---
+
+## 🌐 Application URLs
+
+| Service | URL |
+|---|---|
+| Student Portal | http://127.0.0.1:8000 |
+| FastAPI Swagger | http://127.0.0.1:8000/docs |
+| Admin Dashboard | http://localhost:8501 |
+
+---
+
+## 🔗 API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Student interface |
+| GET | `/api/health` | System health |
+| POST | `/api/ai/chat` | AI chatbot |
+| POST | `/api/tickets` | Create ticket |
+| GET | `/api/tickets` | List tickets |
+| GET | `/api/tickets/{ticket_id}` | Track ticket |
+| PUT | `/api/tickets/{ticket_id}/status` | Update ticket |
+| GET | `/api/rag/documents` | List documents |
+| POST | `/api/rag/ingest` | Re-index documents |
+| POST | `/api/rag/upload` | Upload documents |
+
+---
+
+## 🧪 Running Tests
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+---
+
+## 🔮 Future Enhancements
+
+- Machine-learning-based ticket classification.
+- Student login and authentication.
+- Role-based admin access.
+- Email and notification integration.
+- Multilingual support (Tamil and English).
+- Cloud deployment.
+- Advanced analytics and reporting.
+
+---
+
+## 🎯 Project Objective
+
+To develop an intelligent campus support platform that improves communication between students and college administration through locally hosted AI, document-based question answering, and automated ticket management.
+
+---
+
+## 👨‍💻 Developer
+
+**Jabarinathan V**
+
+B.Tech – Computer Science and Engineering (Artificial Intelligence)
+
+Vels Institute of Science, Technology & Advanced Studies (VISTAS)
+
+---
+
+## 📌 GitHub Repository
+
+[CampusConnect-AI](https://github.com/kevinjabari08-debug/CampusConnect-AI)
+
+---
+
+⭐ If you find this project interesting, consider giving the repository a star!
