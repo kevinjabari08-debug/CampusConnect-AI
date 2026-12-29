@@ -56,6 +56,10 @@ CampusConnect AI solves this problem through an AI-powered helpdesk that:
 
 ## 📸 Project Screenshots
 
+### Student Dashboard
+
+![CampusConnect AI Student Dashboard](screenshots/student-dashboard.png)
+
 ### Admin Dashboard
 
 ![CampusConnect AI Admin Dashboard](screenshots/admin-dashboard.webp)
