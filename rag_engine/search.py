@@ -1,20 +1,21 @@
 
-import os
 from pathlib import Path
 
 import chromadb
 import requests
 
+from rag_engine.ollama_client import ollama_post, OLLAMA_BASE_URL
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_DIR = BASE_DIR / "database" / "chroma_db"
 COLLECTION_NAME = "college_documents"
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-OLLAMA_EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
+OLLAMA_EMBED_MODEL = "nomic-embed-text"
 
 
 def get_collection():
     """Lazily open the ChromaDB collection so imports never crash if DB is missing."""
     client = chromadb.PersistentClient(path=str(DB_DIR))
+
     try:
         return client.get_collection(COLLECTION_NAME)
     except Exception as exc:
@@ -28,20 +29,34 @@ def get_collection_stats():
     """Return non-failing stats about the ChromaDB collection for health checks."""
     try:
         collection = get_collection()
-        return {"available": True, "collection": COLLECTION_NAME, "chunks": collection.count()}
+        return {
+            "available": True,
+            "collection": COLLECTION_NAME,
+            "chunks": collection.count(),
+        }
     except Exception as exc:
-        return {"available": False, "collection": COLLECTION_NAME, "chunks": 0, "error": str(exc)}
+        return {
+            "available": False,
+            "collection": COLLECTION_NAME,
+            "chunks": 0,
+            "error": str(exc),
+        }
 
 
 def search_documents(question: str, n_results: int = 4):
     collection = get_collection()
     count = collection.count()
+
     if count == 0:
-        return {"documents": [[]], "metadatas": [[]], "distances": [[]]}
+        return {
+            "documents": [[]],
+            "metadatas": [[]],
+            "distances": [[]],
+        }
 
     try:
-        response = requests.post(
-            f"{OLLAMA_BASE_URL}/api/embed",
+        response = ollama_post(
+            "/api/embed",
             json={
                 "model": OLLAMA_EMBED_MODEL,
                 "input": question,
@@ -49,6 +64,7 @@ def search_documents(question: str, n_results: int = 4):
             timeout=120,
         )
         response.raise_for_status()
+
     except requests.exceptions.RequestException as exc:
         raise ConnectionError(
             f"Could not connect to Ollama embeddings at {OLLAMA_BASE_URL} "
@@ -56,6 +72,7 @@ def search_documents(question: str, n_results: int = 4):
         ) from exc
 
     embeddings = response.json().get("embeddings") or []
+
     if not embeddings:
         raise RuntimeError("Ollama returned an empty embedding response.")
 
@@ -79,4 +96,3 @@ if __name__ == "__main__":
         print("\nRelevant information:")
         print(document)
         print("Source:", metadata["source"])
-
