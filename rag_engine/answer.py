@@ -1,19 +1,19 @@
 
-import os
 import requests
 
-try:
-    from rag_engine.search import search_documents
-except ImportError:
-    from search import search_documents
+from rag_engine.search import search_documents
+from rag_engine.ollama_client import ollama_post, OLLAMA_BASE_URL
 
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-OLLAMA_CHAT_MODEL = os.getenv("OLLAMA_CHAT_MODEL", "llama3.2:3b")
-FALLBACK_ANSWER = "Sorry, this information is not available in the college documents."
+OLLAMA_CHAT_MODEL = "llama3.2:3b"
+
+FALLBACK_ANSWER = (
+    "Sorry, this information is not available in the college documents."
+)
 
 
 def ask_campus_ai(question: str):
     clean_question = (question or "").strip()
+
     if not clean_question:
         raise ValueError("Question cannot be empty.")
 
@@ -30,8 +30,10 @@ def ask_campus_ai(question: str):
         }
 
     context = ""
+
     for document, metadata in zip(documents, metadatas):
         source = (metadata or {}).get("source", "Unknown")
+
         context += (
             f"\nSource: {source}\n"
             f"Information: {document}\n"
@@ -57,8 +59,8 @@ Give a simple and clear answer.
 """
 
     try:
-        response = requests.post(
-            f"{OLLAMA_BASE_URL}/api/chat",
+        response = ollama_post(
+            "/api/chat",
             json={
                 "model": OLLAMA_CHAT_MODEL,
                 "messages": [
@@ -68,7 +70,9 @@ Give a simple and clear answer.
             },
             timeout=180,
         )
+
         response.raise_for_status()
+
     except requests.exceptions.RequestException as exc:
         raise ConnectionError(
             f"Could not connect to Ollama chat at {OLLAMA_BASE_URL} "
@@ -96,7 +100,6 @@ if __name__ == "__main__":
     print(result["answer"])
 
     print("\nSources:")
+
     for source in result["sources"]:
         print("-", source)
-
-
